@@ -1,2 +1,8 @@
 node_modules/
 dist/
+.env
+dev.db
+dev.db-journal
+src/generated/
+
+/src/generated/prisma
