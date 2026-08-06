@@ -45,9 +45,13 @@ scripts/smoke-db.ts         # smoke DB descartable: npx tsx scripts/smoke-db.ts
 ## Gotchas aprendidos (no re-descubrir)
 
 - **TypeScript 7 eliminó `moduleResolution: "node"`** → tsconfig usa `module: "Node16"` (emite CJS porque `package.json` tiene `"type": "commonjs"`; imports relativos sin extensión siguen OK).
-- **`tsc` no copia `.hbs`** → `npm run build` incluye `cp -r src/views dist/views`. Usar siempre `npm run build`, nunca `tsc` pelado, o `node dist` falla con "Failed to lookup view".
+- **`tsc` no copia `.hbs` ni `public/`** → `npm run build` hace `rm -rf dist` + copia vistas y assets. El `rm -rf` es obligatorio: `cp -r src/views dist/views` con destino existente crea `dist/views/views` anidado y rompe el lookup de vistas. Usar siempre `npm run build`, nunca `tsc` pelado.
+- **Prisma 7 genera ESM por defecto** (`import.meta`) → crashea en `node dist` (CJS). Fix ya aplicado: `moduleFormat = "cjs"` en `generator client` de `prisma/schema.prisma`. No quitarlo.
 - `__dirname` funciona en dev (tsx) y prod porque todo es CJS; no migrar a ESM sin revisar esto.
 - Puerto 3000 puede estar ocupado en la máquina del usuario → probar con `PORT=31xx node dist/index.js`.
+- `JWT_SECRET` requerido en `.env` (ver `.env.example`); `src/lib/jwt.ts` lanza error al boot si falta.
+- Auth: JWT en cookie httpOnly `token` (vistas) o `Authorization: Bearer` (API). Middleware en `src/middleware/auth.ts`: `attachUser` global, `requireAuth`, `requireOwner` (deja receta en `res.locals.recipe`).
+- NUNCA serializar `User` pelado en JSON (expone hash): usar selects seguros (`USER_SAFE`/`AUTHOR_SAFE` en `src/controllers/api/`).
 - **Prisma 7: importar client desde `./generated/prisma/client`** (el generator `prisma-client` no emite `index.ts`).
 - **Prisma 7: `datasource.url` ya NO va en el schema** → vive en `prisma.config.ts` (carga `.env` vía `dotenv/config`). No agregar `url` a `schema.prisma`.
 - **`DATABASE_URL` se resuelve relativa al CWD, no al schema** → `dev.db` queda en la raíz; correr CLI y server siempre desde la raíz del repo.
@@ -74,7 +78,13 @@ curl localhost:3100/            # 200 text/html
 curl localhost:3100/api/health  # 200 {"status":"ok"}
 ```
 
-## Pendiente (etapas posteriores, NO implementar sin pedirlo)
+## Implementado (etapa 2)
 
 - ~~Persistencia~~ ✔ Prisma 7 + SQLite, modelos `User` y `Recipe` migrados.
-- Hash de passwords, auth, CRUD de recetas (controllers que usen `src/db.ts`).
+- ✔ Auth: registro/login/logout, passwords con Argon2id, sesiones JWT (cookie httpOnly en vistas, Bearer en API).
+- ✔ CRUD de recetas: vistas con forms + API JSON espejo; editar/borrar solo el autor.
+- ✔ Diseño propio "cocina editorial" en `src/public/css/main.css` (Fraunces + Instrument Sans).
+
+## Pendiente (etapas posteriores, NO implementar sin pedirlo)
+
+- Tests, refresh tokens, rate limiting, validación con schema (zod), CSRF tokens (mitigado con sameSite=lax).

@@ -1,0 +1,23 @@
+{{#if error}}
+  <div class="alert alert-danger">{{error}}</div>
+{{/if}}
+
+<form method="post" action="{{action}}">
+  <div class="mb-3">
+    <label class="form-label" for="name">Nombre de la receta</label>
+    <input class="form-control" type="text" id="name" name="name" value="{{values.name}}" required maxlength="120" placeholder="Ej: Pan amasado de la abuela">
+  </div>
+  <div class="mb-3">
+    <label class="form-label" for="description">Descripción breve</label>
+    <input class="form-control" type="text" id="description" name="description" value="{{values.description}}" required maxlength="200" placeholder="Una línea que haga agua la boca">
+  </div>
+  <div class="mb-3">
+    <label class="form-label" for="content">Preparación</label>
+    <textarea class="form-control" id="content" name="content" rows="10" required placeholder="Un paso por línea:&#10;Mezcla la harina con la sal.&#10;Agrega el agua tibia...">{{values.content}}</textarea>
+    <div class="form-text">Escribe un paso por línea; se numerarán solos.</div>
+  </div>
+  <div class="d-flex gap-2">
+    <button type="submit" class="btn btn-accent">{{submitLabel}}</button>
+    <a class="btn btn-outline-ink" href="/recipes">Cancelar</a>
+  </div>
+</form>

@@ -1,5 +1,30 @@
-<div class="container py-5">
-  <h1 class="display-4">{{title}}</h1>
-  <p class="lead">Guarda tus recetas de cocina en la nube y compártelas con otros usuarios.</p>
-  <a class="btn btn-primary" href="/health">Health check</a>
-</div>
+<section class="hero">
+  <div class="container">
+    <p class="kicker">Recetario Digital</p>
+    <h1>Tu cocina,<br><em>en la nube</em>.</h1>
+    <p class="lead mt-3 col-md-7" style="color: var(--ink-soft);">
+      Guarda tus recetas de siempre, descubre las de otros y deja que el recetario de la familia crezca.
+    </p>
+    <div class="mt-4 d-flex gap-2">
+      <a class="btn btn-accent" href="/recipes">Ver recetas</a>
+      {{#unless user}}
+        <a class="btn btn-outline-ink" href="/register">Crear cuenta</a>
+      {{/unless}}
+    </div>
+  </div>
+</section>
+
+<section class="container py-5">
+  <h2 class="h3 mb-4">Recién salidas del horno</h2>
+  {{#if recipes.length}}
+    <div class="row g-4 reveal">
+      {{#each recipes}}
+        <div class="col-md-6 col-lg-4">
+          {{> recipe-card}}
+        </div>
+      {{/each}}
+    </div>
+  {{else}}
+    <p style="color: var(--ink-soft);">Aún no hay recetas publicadas. <a href="/register">Sé la primera persona en compartir una</a>.</p>
+  {{/if}}
+</section>

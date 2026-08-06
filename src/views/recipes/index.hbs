@@ -1,0 +1,23 @@
+<section class="container py-5">
+  <div class="d-flex justify-content-between align-items-end flex-wrap gap-3 mb-4">
+    <div>
+      <p class="kicker mb-1" style="color: var(--accent-deep); font-size: 0.78rem; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase;">El recetario</p>
+      <h1 class="h2 mb-0">Todas las recetas</h1>
+    </div>
+    {{#if user}}
+      <a class="btn btn-accent" href="/recipes/new">Publicar receta</a>
+    {{/if}}
+  </div>
+
+  {{#if recipes.length}}
+    <div class="row g-4 reveal">
+      {{#each recipes}}
+        <div class="col-md-6 col-lg-4">
+          {{> recipe-card}}
+        </div>
+      {{/each}}
+    </div>
+  {{else}}
+    <p style="color: var(--ink-soft);">Todavía no hay recetas. {{#if user}}<a href="/recipes/new">Publica la primera</a>.{{else}}<a href="/register">Crea una cuenta</a> y publica la primera.{{/if}}</p>
+  {{/if}}
+</section>
