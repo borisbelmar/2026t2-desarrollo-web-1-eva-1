@@ -1,12 +1,6 @@
 import type { Request, Response } from 'express';
 import { prisma } from '../db';
-
-const REQUIRED_FIELDS_ERROR = 'Nombre, descripción y preparación son obligatorios.';
-
-function validRecipeFields(body: Record<string, unknown>): boolean {
-  const { name, description, content } = body ?? {};
-  return Boolean(name?.toString().trim() && description?.toString().trim() && content?.toString().trim());
-}
+import { errorMessage, recipeSchema } from '../lib/schemas';
 
 export async function renderRecipes(_req: Request, res: Response): Promise<void> {
   const recipes = await prisma.recipe.findMany({
@@ -42,15 +36,16 @@ export function renderNewRecipe(_req: Request, res: Response): void {
 export async function createRecipe(req: Request, res: Response): Promise<void> {
   const { name, description, content } = req.body ?? {};
   const values = { name, description, content };
-  if (!validRecipeFields(req.body)) {
-    res.status(422).render('recipes/new', { title: 'Nueva receta — Recetario', error: REQUIRED_FIELDS_ERROR, values, action: '/recipes', submitLabel: 'Publicar receta' });
+  const parsed = recipeSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(422).render('recipes/new', { title: 'Nueva receta — Recetario', error: errorMessage(parsed.error), values, action: '/recipes', submitLabel: 'Publicar receta' });
     return;
   }
   const recipe = await prisma.recipe.create({
     data: {
-      name: name.trim(),
-      description: description.trim(),
-      content: content.trim(),
+      name: parsed.data.name,
+      description: parsed.data.description,
+      content: parsed.data.content,
       createdById: req.user!.id,
     },
   });
@@ -71,13 +66,14 @@ export async function updateRecipe(req: Request, res: Response): Promise<void> {
   const recipe = res.locals.recipe;
   const { name, description, content } = req.body ?? {};
   const values = { id: recipe.id, name, description, content };
-  if (!validRecipeFields(req.body)) {
-    res.status(422).render('recipes/edit', { title: 'Editar receta — Recetario', error: REQUIRED_FIELDS_ERROR, values, action: `/recipes/${recipe.id}/edit`, submitLabel: 'Guardar cambios' });
+  const parsed = recipeSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(422).render('recipes/edit', { title: 'Editar receta — Recetario', error: errorMessage(parsed.error), values, action: `/recipes/${recipe.id}/edit`, submitLabel: 'Guardar cambios' });
     return;
   }
   await prisma.recipe.update({
     where: { id: recipe.id },
-    data: { name: name.trim(), description: description.trim(), content: content.trim() },
+    data: { name: parsed.data.name, description: parsed.data.description, content: parsed.data.content },
   });
   res.redirect(`/recipes/${recipe.id}`);
 }

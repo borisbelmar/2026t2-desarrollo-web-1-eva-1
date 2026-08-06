@@ -1,12 +1,8 @@
 import type { Request, Response } from 'express';
 import { prisma } from '../../db';
+import { errorMessage, recipeSchema } from '../../lib/schemas';
 
 const AUTHOR_SAFE = { select: { id: true, firstName: true, lastName: true } } as const;
-
-function validRecipeFields(body: Record<string, unknown>): boolean {
-  const { name, description, content } = body ?? {};
-  return Boolean(name?.toString().trim() && description?.toString().trim() && content?.toString().trim());
-}
 
 export async function apiListRecipes(_req: Request, res: Response): Promise<void> {
   const recipes = await prisma.recipe.findMany({
@@ -29,16 +25,16 @@ export async function apiGetRecipe(req: Request, res: Response): Promise<void> {
 }
 
 export async function apiCreateRecipe(req: Request, res: Response): Promise<void> {
-  if (!validRecipeFields(req.body)) {
-    res.status(422).json({ error: 'Nombre, descripción y preparación son obligatorios.' });
+  const parsed = recipeSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(422).json({ error: errorMessage(parsed.error) });
     return;
   }
-  const { name, description, content } = req.body;
   const recipe = await prisma.recipe.create({
     data: {
-      name: name.trim(),
-      description: description.trim(),
-      content: content.trim(),
+      name: parsed.data.name,
+      description: parsed.data.description,
+      content: parsed.data.content,
       createdById: req.user!.id,
     },
     include: { createdBy: AUTHOR_SAFE },
@@ -47,14 +43,14 @@ export async function apiCreateRecipe(req: Request, res: Response): Promise<void
 }
 
 export async function apiUpdateRecipe(req: Request, res: Response): Promise<void> {
-  if (!validRecipeFields(req.body)) {
-    res.status(422).json({ error: 'Nombre, descripción y preparación son obligatorios.' });
+  const parsed = recipeSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(422).json({ error: errorMessage(parsed.error) });
     return;
   }
-  const { name, description, content } = req.body;
   const recipe = await prisma.recipe.update({
     where: { id: res.locals.recipe.id },
-    data: { name: name.trim(), description: description.trim(), content: content.trim() },
+    data: { name: parsed.data.name, description: parsed.data.description, content: parsed.data.content },
     include: { createdBy: AUTHOR_SAFE },
   });
   res.json({ recipe });

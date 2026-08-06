@@ -3,14 +3,13 @@ import argon2 from 'argon2';
 import { prisma } from '../db';
 import { Prisma } from '../generated/prisma/client';
 import { signToken } from '../lib/jwt';
+import { errorMessage, loginSchema, registerSchema } from '../lib/schemas';
 
 const COOKIE_OPTIONS = {
   httpOnly: true,
   sameSite: 'lax' as const, // ponytail: sameSite=lax mitiga CSRF en forms; token CSRF si se exige después
   maxAge: 7 * 24 * 60 * 60 * 1000,
 };
-
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function setAuthCookie(res: Response, userId: number): void {
   res.cookie('token', signToken(userId), COOKIE_OPTIONS);
@@ -21,13 +20,14 @@ export function renderRegister(_req: Request, res: Response): void {
 }
 
 export async function register(req: Request, res: Response): Promise<void> {
-  const { firstName, lastName, email, password } = req.body ?? {};
+  const parsed = registerSchema.safeParse(req.body);
+  const { firstName, lastName, email } = req.body ?? {};
   const values = { firstName, lastName, email };
 
-  if (!firstName?.trim() || !lastName?.trim() || !EMAIL_RE.test(email ?? '') || (password ?? '').length < 8) {
+  if (!parsed.success) {
     res.status(422).render('auth/register', {
       title: 'Crear cuenta — Recetario',
-      error: 'Revisa los datos: nombre y apellido son obligatorios, el email debe ser válido y la contraseña necesita al menos 8 caracteres.',
+      error: errorMessage(parsed.error),
       values,
     });
     return;
@@ -36,10 +36,10 @@ export async function register(req: Request, res: Response): Promise<void> {
   try {
     const user = await prisma.user.create({
       data: {
-        firstName: firstName.trim(),
-        lastName: lastName.trim(),
-        email: email.trim().toLowerCase(),
-        password: await argon2.hash(password),
+        firstName: parsed.data.firstName,
+        lastName: parsed.data.lastName,
+        email: parsed.data.email,
+        password: await argon2.hash(parsed.data.password),
       },
     });
     setAuthCookie(res, user.id);
@@ -62,17 +62,17 @@ export function renderLogin(_req: Request, res: Response): void {
 }
 
 export async function login(req: Request, res: Response): Promise<void> {
-  const { email, password } = req.body ?? {};
-  const user = EMAIL_RE.test(email ?? '')
-    ? await prisma.user.findUnique({ where: { email: email.trim().toLowerCase() } })
+  const parsed = loginSchema.safeParse(req.body);
+  const user = parsed.success
+    ? await prisma.user.findUnique({ where: { email: parsed.data.email } })
     : null;
 
   // ponytail: mensaje genérico para no revelar si el email existe; timing oracle se ignora (proyecto curso)
-  if (!user || !(await argon2.verify(user.password, password ?? ''))) {
+  if (!parsed.success || !user || !(await argon2.verify(user.password, parsed.data.password))) {
     res.status(401).render('auth/login', {
       title: 'Entrar — Recetario',
       error: 'Email o contraseña incorrectos.',
-      values: { email },
+      values: { email: req.body?.email },
     });
     return;
   }

@@ -10,6 +10,7 @@
 - Vistas: express-handlebars 9.0.1, extensión `.hbs`, `defaultLayout: 'main'`.
 - Bootstrap 5.3 vía CDN en el layout (sin pipeline de assets).
 - Persistencia: Prisma 7 + SQLite vía driver adapter `@prisma/adapter-better-sqlite3` (v7 NO trae engine propio; adapter obligatorio).
+- Validación: **Zod 4** (`src/lib/schemas.ts`), `.safeParse()` en controllers (vistas y API comparten schema).
 - Dev: `tsx watch`. Build: `tsc`. Tipos: `@types/express` v5.
 
 ## Estructura
@@ -19,6 +20,7 @@ src/
   index.ts                  # bootstrap: dotenv/config, PORT env (default 3000), app.listen
   app.ts                    # engine .hbs, express.json(), monta routers
   db.ts                     # singleton: export const prisma = new PrismaClient({ adapter })
+  lib/schemas.ts            # schemas zod: registerSchema, loginSchema, recipeSchema + errorMessage()
   generated/prisma/         # client generado (gitignored; entry point es client.ts)
   controllers/              # un export nombrado por handler (req, res) => void
   routes/
@@ -38,6 +40,7 @@ scripts/smoke-db.ts         # smoke DB descartable: npx tsx scripts/smoke-db.ts
 
 - **Vistas en root, API detrás de `/api`.** Toda ruta API nueva va en `src/routes/api.ts` (hereda el prefijo por el mount `app.use('/api', apiRouter)`); NUNCA poner prefijo `/api` a mano en rutas de vista ni rutas de vista en `api.ts`.
 - Controllers nombrados por acción: `renderHome`, `getHealth`.
+- **Validación de body con Zod** (`src/lib/schemas.ts`): un schema por form/endpoint, compartido entre controller de vista y de API. `safeParse()` + `errorMessage(parsed.error)` junta los mensajes en un string para `error` (vistas y JSON). Transforms (`trim`, `toLowerCase`) van ANTES del check de formato via `.pipe()` (si no, el check corre sobre el string sin trim).
 - **Conventional Commits en inglés** (ej. `feat: scaffold Express MVC app ...`).
 - Rama principal: `main`. Repo: https://github.com/borisbelmar/2026t2-desarrollo-web-1-eva-1 (público).
 - Sin framework de tests. Verificación = levantar server y curl; para DB, `npx tsx scripts/smoke-db.ts`.
@@ -84,7 +87,8 @@ curl localhost:3100/api/health  # 200 {"status":"ok"}
 - ✔ Auth: registro/login/logout, passwords con Argon2id, sesiones JWT (cookie httpOnly en vistas, Bearer en API).
 - ✔ CRUD de recetas: vistas con forms + API JSON espejo; editar/borrar solo el autor.
 - ✔ Diseño propio "cocina editorial" en `src/public/css/main.css` (Fraunces + Instrument Sans).
+- ✔ Validación de body con Zod en registro, login y recetas (`src/lib/schemas.ts`).
 
 ## Pendiente (etapas posteriores, NO implementar sin pedirlo)
 
-- Tests, refresh tokens, rate limiting, validación con schema (zod), CSRF tokens (mitigado con sameSite=lax).
+- Tests, refresh tokens, rate limiting, CSRF tokens (mitigado con sameSite=lax).

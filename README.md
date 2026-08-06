@@ -11,6 +11,7 @@ Proyecto académico — IPSS, Desarrollo Web 1 (2026 T2).
 - **Bootstrap 5** vía CDN + sistema de diseño propio "cocina editorial" (`src/public/css/main.css`, Fraunces + Instrument Sans)
 - **Prisma 7 + SQLite** (driver adapter `better-sqlite3`) para persistencia
 - Autenticación: **Argon2id** para hash de contraseñas y **JWT** para sesiones (cookie httpOnly en vistas, `Authorization: Bearer` en API)
+- Validación de datos: **Zod** (`src/lib/schemas.ts`), compartida entre vistas y API
 - `tsx` para desarrollo, `tsc` para build de producción
 
 ## Requisitos
@@ -119,6 +120,7 @@ src/
   generated/prisma/         # client generado (gitignored, vía prisma generate)
   lib/
     jwt.ts                  # firmar/verificar JWT (lee JWT_SECRET)
+    schemas.ts              # schemas zod: registerSchema, loginSchema, recipeSchema + errorMessage()
   middleware/
     auth.ts                 # attachUser, requireAuth, requireOwner
   types/
@@ -152,5 +154,6 @@ AGENTS.md                   # contexto y convenciones para agentes de IA
 - ✔ Etapa 1: scaffold Express MVC + Handlebars
 - ✔ Etapa 2: Prisma 7 + SQLite, modelos `User` y `Recipe` migrados
 - ✔ Etapa 3: autenticación (Argon2id + JWT), CRUD de recetas con vistas y API, diseño propio
+- ✔ Etapa 4: validación de datos con Zod (registro, login, recetas)
 
-Próximas etapas posibles: tests, refresh tokens, rate limiting, validación con schema (ver `docs/BRIEF.md`).
+Próximas etapas posibles: tests, refresh tokens, rate limiting (ver `docs/BRIEF.md`).

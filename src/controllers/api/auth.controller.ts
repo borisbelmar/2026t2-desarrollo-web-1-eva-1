@@ -3,8 +3,8 @@ import argon2 from 'argon2';
 import { prisma } from '../../db';
 import { Prisma } from '../../generated/prisma/client';
 import { signToken } from '../../lib/jwt';
+import { errorMessage, loginSchema, registerSchema } from '../../lib/schemas';
 
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const USER_SAFE = { id: true, firstName: true, lastName: true, email: true } as const;
 
 const COOKIE_OPTIONS = {
@@ -14,18 +14,18 @@ const COOKIE_OPTIONS = {
 };
 
 export async function apiRegister(req: Request, res: Response): Promise<void> {
-  const { firstName, lastName, email, password } = req.body ?? {};
-  if (!firstName?.trim() || !lastName?.trim() || !EMAIL_RE.test(email ?? '') || (password ?? '').length < 8) {
-    res.status(422).json({ error: 'Datos inválidos: nombre, apellido, email válido y contraseña de al menos 8 caracteres son obligatorios.' });
+  const parsed = registerSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(422).json({ error: errorMessage(parsed.error) });
     return;
   }
   try {
     const user = await prisma.user.create({
       data: {
-        firstName: firstName.trim(),
-        lastName: lastName.trim(),
-        email: email.trim().toLowerCase(),
-        password: await argon2.hash(password),
+        firstName: parsed.data.firstName,
+        lastName: parsed.data.lastName,
+        email: parsed.data.email,
+        password: await argon2.hash(parsed.data.password),
       },
       select: USER_SAFE,
     });
@@ -42,12 +42,12 @@ export async function apiRegister(req: Request, res: Response): Promise<void> {
 }
 
 export async function apiLogin(req: Request, res: Response): Promise<void> {
-  const { email, password } = req.body ?? {};
-  const user = EMAIL_RE.test(email ?? '')
-    ? await prisma.user.findUnique({ where: { email: email.trim().toLowerCase() } })
+  const parsed = loginSchema.safeParse(req.body);
+  const user = parsed.success
+    ? await prisma.user.findUnique({ where: { email: parsed.data.email } })
     : null;
 
-  if (!user || !(await argon2.verify(user.password, password ?? ''))) {
+  if (!parsed.success || !user || !(await argon2.verify(user.password, parsed.data.password))) {
     res.status(401).json({ error: 'Email o contraseña incorrectos.' });
     return;
   }
